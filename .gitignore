@@ -1,0 +1,46 @@
+# Riippuvuudet
+node_modules/
+.pnp
+.pnp.js
+
+# Build-tulokset
+build/
+dist/
+.next/
+out/
+
+# Ympäristömuuttujat (salaisuudet!)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Lokit
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Testikattavuus
+coverage/
+
+# Välimuistit
+.eslintcache
+.cache/
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+
+# Editorit ja IDE:t
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Käyttöjärjestelmän tiedostot
+.DS_Store
+Thumbs.db
