@@ -1,6 +1,9 @@
-const Person = ({ person }) => (
+const Person = ({ person, deletePerson }) => (
   <div>
-    {person.name} {person.number}
+    {person.name} {person.number} {""}
+    <button onClick={() => deletePerson(person.id, person.name)}>
+      delete
+    </button>
   </div>
 );
 

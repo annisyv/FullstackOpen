@@ -1,18 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import personService from "./services/persons";
 import Filter from "./components/Filter";
 import PersonForm from "./components/PersonForm";
 import Persons from "./components/Persons";
+import Notification from "./components/Notification";
 
 const App = () => {
-  const [persons, setPersons] = useState([
-    { name: "Arto Hellas", number: "040-123456" },
-    { name: "Ada Lovelace", number: "39-44-5323523" },
-    { name: "Dan Abramov", number: "12-43-234345" },
-    { name: "Mary Poppendieck", number: "39-23-6423122" },
-  ]);
+  const [persons, setPersons] = useState([]);
   const [newName, setNewName] = useState("");
   const [newNumber, setNewNumber] = useState("");
   const [query, setQuery] = useState("");
+  const [notification, setNotification] = useState(null);
+
+  useEffect(() => {
+    personService.getAll().then((initialPersons) => {
+      setPersons(initialPersons);
+    });
+  }, []);
 
   const handleName = (event) => {
     setNewName(event.target.value);
@@ -26,22 +30,75 @@ const App = () => {
     setQuery(event.target.value);
   };
 
+  const showNotification = (message, type = "success") => {
+    setNotification({message, type});
+    setTimeout(() => {
+      setNotification(null);
+    }, 5000);
+  };
+
   const addPerson = (event) => {
     event.preventDefault();
 
-    if (
-      persons.some(
-        (person) => person.name.toLowerCase() === newName.toLowerCase()
-      )
-    ) {
-      alert(`${newName} is already added to phonebook`);
+    const existingPerson = persons.find(
+      (person) => person.name.toLowerCase() === newName.toLowerCase()
+    );
+
+    if (existingPerson) {
+      if (
+        window.confirm(
+          `${existingPerson.name} is already in the phonebook, replace the old number?`
+        )
+      ) {
+        const changedPerson = { ...existingPerson, number: newNumber };
+
+        personService
+          .update(existingPerson.id, changedPerson)
+          .then((returnedPerson) => {
+            setPersons(
+              persons.map((person) =>
+                person.id !== existingPerson.id ? person : returnedPerson
+              )
+            );
+            showNotification(`Updated number of ${returnedPerson.name}`);
+            setNewName("");
+            setNewNumber("");
+          }).catch(() => {
+            showNotification(
+              `Information of ${existingPerson.name} has already been removed from the phonebook`,
+              "error"
+            );
+            setPersons(
+              persons.filter((person) => person.id !== existingPerson.id)
+            );
+            setNewName("");
+            setNewNumber("");
+          })
+      }
       return;
     }
 
     const personObject = { name: newName, number: newNumber };
-    setPersons(persons.concat(personObject));
-    setNewName("");
-    setNewNumber("");
+
+    personService.create(personObject).then((returnedPerson) => {
+      setPersons(persons.concat(returnedPerson));
+      showNotification(`Added ${returnedPerson.name}`);
+      setNewName("");
+      setNewNumber("");
+    });
+  };
+
+  const deletePerson = (id, name) => {
+    if (window.confirm(`Delete ${name}?`)) {
+      personService.remove(id).then(() => {
+        setPersons(persons.filter((person) => person.id !== id));
+        showNotification(`Deleted ${name}`);
+      })
+      .catch(() => {
+        showNotification(`Information of ${name} has already been removed from the phonebook`, "error");
+        setPersons(persons.filter((person) => person.id !== id));
+      });
+    }
   };
 
   const personsToShow = persons.filter((person) =>
@@ -51,6 +108,7 @@ const App = () => {
   return (
     <div>
       <h2>Phonebook</h2>
+      <Notification notification={notification} />
       <Filter query={query} handleQuery={handleQuery} />
       <h2>Add a new contact</h2>
       <PersonForm
@@ -61,7 +119,7 @@ const App = () => {
         handleNumber={handleNumber}
       />
       <h2>Numbers</h2>
-      <Persons persons={personsToShow} />
+      <Persons persons={personsToShow} deletePerson={deletePerson} />
     </div>
   );
 };
