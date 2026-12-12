@@ -9,7 +9,7 @@ dist/
 .next/
 out/
 
-# Ympäristömuuttujat (salaisuudet!)
+# Ympäristömuuttujat
 .env
 .env.local
 .env.development.local
