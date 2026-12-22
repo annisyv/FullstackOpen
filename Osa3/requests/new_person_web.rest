@@ -1,0 +1,7 @@
+POST https://puhelinluettelo-r8em.onrender.com/
+Content-Type: application/json
+
+{
+    "name": "Mikko Mallikas",
+    "number": "040-147258"
+}
