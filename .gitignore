@@ -5,7 +5,6 @@ node_modules/
 
 # Build-tulokset
 build/
-dist/
 .next/
 out/
 
