@@ -31,7 +31,7 @@ const App = () => {
   };
 
   const showNotification = (message, type = "success") => {
-    setNotification({message, type});
+    setNotification({ message, type });
     setTimeout(() => {
       setNotification(null);
     }, 5000);
@@ -63,41 +63,62 @@ const App = () => {
             showNotification(`Updated number of ${returnedPerson.name}`);
             setNewName("");
             setNewNumber("");
-          }).catch(() => {
-            showNotification(
-              `Information of ${existingPerson.name} has already been removed from the phonebook`,
-              "error"
-            );
-            setPersons(
-              persons.filter((person) => person.id !== existingPerson.id)
-            );
-            setNewName("");
-            setNewNumber("");
           })
+          .catch((error) => {
+            if (error.response?.status === 404) {
+              showNotification(
+                `Information of ${existingPerson.name} has already been removed from the phonebook`,
+                "error"
+              );
+              setPersons(
+                persons.filter((person) => person.id !== existingPerson.id)
+              );
+              setNewName("");
+              setNewNumber("");
+            } else {
+              showNotification(
+                error.response?.data?.error ?? "Update failed",
+                "error"
+              );
+            }
+          });
       }
       return;
     }
 
     const personObject = { name: newName, number: newNumber };
 
-    personService.create(personObject).then((returnedPerson) => {
-      setPersons(persons.concat(returnedPerson));
-      showNotification(`Added ${returnedPerson.name}`);
-      setNewName("");
-      setNewNumber("");
-    });
+    personService
+      .create(personObject)
+      .then((returnedPerson) => {
+        setPersons(persons.concat(returnedPerson));
+        showNotification(`Added ${returnedPerson.name}`);
+        setNewName("");
+        setNewNumber("");
+      })
+      .catch((error) => {
+        showNotification(
+          error.response?.data?.error ?? "Adding failed",
+          "error"
+        );
+      });
   };
 
   const deletePerson = (id, name) => {
     if (window.confirm(`Delete ${name}?`)) {
-      personService.remove(id).then(() => {
-        setPersons(persons.filter((person) => person.id !== id));
-        showNotification(`Deleted ${name}`);
-      })
-      .catch(() => {
-        showNotification(`Information of ${name} has already been removed from the phonebook`, "error");
-        setPersons(persons.filter((person) => person.id !== id));
-      });
+      personService
+        .remove(id)
+        .then(() => {
+          setPersons(persons.filter((person) => person.id !== id));
+          showNotification(`Deleted ${name}`);
+        })
+        .catch(() => {
+          showNotification(
+            `Information of ${name} has already been removed from the phonebook`,
+            "error"
+          );
+          setPersons(persons.filter((person) => person.id !== id));
+        });
     }
   };
 
