@@ -1,0 +1,29 @@
+POST http://localhost:3003/api/blogs
+Content-Type: application/json
+
+{
+  "title": "Testiblogi",
+  "author": "Testaaja",
+  "url": "https://example.com",
+  "likes": 5
+}
+
+###
+
+GET http://localhost:3003/api/blogs
+
+###
+
+PUT http://localhost:3003/api/blogs/6b32bf670ee102d6997f8db5
+Content-Type: application/json
+
+{
+  "title": "Testiblogi",
+  "author": "Testaaja",
+  "url": "https://example.com",
+  "likes": 6
+}
+
+###
+
+DELETE http://localhost:3003/api/blogs/6b32bf670ee102d6997f8db5
