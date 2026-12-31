@@ -6,6 +6,8 @@ const mongoose = require("mongoose");
 const supertest = require("supertest");
 const app = require("../app");
 const Blog = require("../models/blog");
+const User = require("../models/user");
+const user = require("../models/user");
 
 const api = supertest(app);
 
@@ -64,6 +66,8 @@ const blogWithNoLikes = {
 beforeEach(async () => {
   await Blog.deleteMany({});
   await Blog.insertMany(blogs);
+  await User.deleteMany({});
+  await User.create({ username: "root", passwordHash: "testihash" });
 });
 
 describe("GET /api/blogs", () => {

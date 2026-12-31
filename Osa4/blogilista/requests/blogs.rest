@@ -1,5 +1,27 @@
+POST http://localhost:3003/api/users
+Content-Type: application/json
+
+{
+  "username": "testaaja",
+  "name": "Testi Testaaja",
+  "password": "salasana"
+}
+
+###
+# @name login
+POST http://localhost:3003/api/login
+Content-Type: application/json
+
+{
+  "username": "testaaja",
+  "password": "salasana"
+}
+
+###
+# @name createBlog
 POST http://localhost:3003/api/blogs
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
 
 {
   "title": "Testiblogi",
@@ -9,12 +31,13 @@ Content-Type: application/json
 }
 
 ###
-
 GET http://localhost:3003/api/blogs
 
 ###
+GET http://localhost:3003/api/users
 
-PUT http://localhost:3003/api/blogs/6b32bf670ee102d6997f8db5
+###
+PUT http://localhost:3003/api/blogs/{{createBlog.response.body.id}}
 Content-Type: application/json
 
 {
@@ -25,5 +48,4 @@ Content-Type: application/json
 }
 
 ###
-
-DELETE http://localhost:3003/api/blogs/6b32bf670ee102d6997f8db5
+DELETE http://localhost:3003/api/blogs/{{createBlog.response.body.id}}
