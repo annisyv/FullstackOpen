@@ -8,6 +8,7 @@ const app = require("../app");
 const Blog = require("../models/blog");
 const User = require("../models/user");
 const user = require("../models/user");
+const jwt = require("jsonwebtoken");
 
 const api = supertest(app);
 
@@ -63,11 +64,23 @@ const blogWithNoLikes = {
   url: "http://blog.cleancoder.com/uncle-bob/2017/05/05/TestDefinitions.htmll",
 };
 
+let token;
+
 beforeEach(async () => {
   await Blog.deleteMany({});
-  await Blog.insertMany(blogs);
   await User.deleteMany({});
-  await User.create({ username: "root", passwordHash: "testihash" });
+
+  const user = await User.create({
+    username: "root",
+    passwordHash: "testihash",
+  });
+
+  token = jwt.sign(
+    { username: user.username, id: user._id },
+    process.env.SECRET
+  );
+
+  await Blog.insertMany(blogs.map((blog) => ({ ...blog, user: user._id })));
 });
 
 describe("GET /api/blogs", () => {
@@ -98,6 +111,7 @@ describe("POST /api/blogs", () => {
   test("a new blog can be added", async () => {
     const response = await api
       .post("/api/blogs")
+      .set("Authorization", `Bearer ${token}`)
       .send(newBlog)
       .expect(201)
       .expect("Content-Type", /application\/json/);
@@ -113,34 +127,53 @@ describe("POST /api/blogs", () => {
   });
 
   test("returns 400 if title is missing", async () => {
-    await api.post("/api/blogs").send(blogWithNoTitle).expect(400);
+    await api
+      .post("/api/blogs")
+      .set("Authorization", `Bearer ${token}`)
+      .send(blogWithNoTitle)
+      .expect(400);
 
     const blogsInDb = await Blog.find({});
     assert.strictEqual(blogsInDb.length, blogs.length);
   });
 
   test("returns 400 if url is missing", async () => {
-    await api.post("/api/blogs").send(blogWithNoUrl).expect(400);
+    await api
+      .post("/api/blogs")
+      .set("Authorization", `Bearer ${token}`)
+      .send(blogWithNoUrl)
+      .expect(400);
 
     const blogsInDb = await Blog.find({});
     assert.strictEqual(blogsInDb.length, blogs.length);
   });
 
-  test("likes defaults to 0 if missing", async () => {
+  test("likes default to 0 if missing", async () => {
     const response = await api
       .post("/api/blogs")
+      .set("Authorization", `Bearer ${token}`)
       .send(blogWithNoLikes)
       .expect(201);
 
     const savedBlog = await Blog.findById(response.body.id);
     assert.strictEqual(savedBlog.likes, 0);
   });
+
+  test("returns 401 if token is missing", async () => {
+    await api.post("/api/blogs").send(newBlog).expect(401);
+
+    const blogsInDb = await Blog.find({});
+    assert.strictEqual(blogsInDb.length, blogs.length);
+  });
 });
 
 describe("DELETE /api/blogs/:id", () => {
   test("a blog can be deleted", async () => {
     const blogToDelete = blogs[0];
-    await api.delete(`/api/blogs/${blogToDelete._id}`).expect(204);
+    await api
+      .delete(`/api/blogs/${blogToDelete._id}`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(204);
 
     const blogsInDb = await Blog.find({});
     assert.strictEqual(blogsInDb.length, blogs.length - 1);
@@ -150,7 +183,36 @@ describe("DELETE /api/blogs/:id", () => {
   });
 
   test("returns 400 if id is malformatted", async () => {
-    await api.delete("/api/blogs/abc").expect(400);
+    await api
+      .delete("/api/blogs/abc")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(400);
+
+    const blogsInDb = await Blog.find({});
+    assert.strictEqual(blogsInDb.length, blogs.length);
+  });
+
+  test("returns 401 if token is missing", async () => {
+    await api.delete(`/api/blogs/${blogs[0]._id}`).expect(401);
+
+    const blogsInDb = await Blog.find({});
+    assert.strictEqual(blogsInDb.length, blogs.length);
+  });
+
+  test("returns 403 if user is not the creator", async () => {
+    const otherUser = await User.create({
+      username: "other",
+      passwordHash: "testihash",
+    });
+    const otherToken = jwt.sign(
+      { username: otherUser.username, id: otherUser._id },
+      process.env.SECRET
+    );
+
+    await api
+      .delete(`/api/blogs/${blogs[0]._id}`)
+      .set("Authorization", `Bearer ${otherToken}`)
+      .expect(403);
 
     const blogsInDb = await Blog.find({});
     assert.strictEqual(blogsInDb.length, blogs.length);

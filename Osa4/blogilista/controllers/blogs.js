@@ -1,29 +1,14 @@
-const jwt = require("jsonwebtoken");
 const blogsRouter = require("express").Router();
 const Blog = require("../models/blog");
-const User = require("../models/user");
-
-const getTokenFrom = (request) => {
-  const auth = request.get("authorization");
-  if (auth && auth.startsWith("Bearer ")) {
-    return auth.replace("Bearer ", "");
-  }
-  return null;
-};
+const { userExtractor } = require("../utils/middleware");
 
 blogsRouter.get("/", async (request, response) => {
   const blogs = await Blog.find({}).populate("user", { username: 1, name: 1 });
   response.json(blogs);
 });
 
-blogsRouter.post("/", async (request, response) => {
-  const decodedToken = jwt.verify(getTokenFrom(request), process.env.SECRET);
-  const user = await User.findById(decodedToken.id);
-
-  if (!user) {
-    return response.status(401).json({ error: "user not found" });
-  }
-
+blogsRouter.post("/", userExtractor, async (request, response) => {
+  const user = request.user;
   const blog = new Blog({ ...request.body, user: user._id });
   const savedBlog = await blog.save();
 
@@ -33,8 +18,23 @@ blogsRouter.post("/", async (request, response) => {
   response.status(201).json(savedBlog);
 });
 
-blogsRouter.delete("/:id", async (request, response) => {
-  await Blog.findByIdAndDelete(request.params.id);
+blogsRouter.delete("/:id", userExtractor, async (request, response) => {
+  const user = request.user;
+
+  const blog = await Blog.findById(request.params.id);
+  if (!blog) {
+    return response.status(404).end();
+  }
+
+  if (blog.user.toString() !== user._id.toString()) {
+    return response
+      .status(403)
+      .json({ error: "only the creator can delete a blog" });
+  }
+
+  await blog.deleteOne();
+  user.blogs.pull(blog._id);
+  await user.save();
   response.status(204).end();
 });
 

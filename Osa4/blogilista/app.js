@@ -17,6 +17,7 @@ mongoose
   );
 
 app.use(express.json());
+app.use(middleware.tokenExtractor);
 app.use("/api/login", loginRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/blogs", blogsRouter);
